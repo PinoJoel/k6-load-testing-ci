@@ -1,0 +1,33 @@
+name: k6 Performance & Load CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  k6-load-test:
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup k6
+        uses: grafana/setup-k6-action@v1
+
+      - name: Prepare reports directory
+        run: mkdir -p reports
+
+      - name: Run k6 Load Test with SLA Thresholds
+        run: k6 run scripts/api_load_test.js
+
+      - name: Upload k6 HTML & JSON Reports
+        uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: k6-performance-report
+          path: reports/
+          retention-days: 14
